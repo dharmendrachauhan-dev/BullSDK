@@ -41,6 +41,8 @@ const server = http.createServer((req, res) => {
                 const userMessage = parsedBody.message;
                 const providerName = parsedBody.provider || "openai" // default open ai
 
+                console.log(parsedBody.provider)
+
                 const providerMap = {openai: openaiProvider, groq: groqProvider, gemini: geminiProvider };
                 const selectedProvider = providerMap[providerName]
 
@@ -50,10 +52,10 @@ const server = http.createServer((req, res) => {
                     return;
                 }
 
-                const reply = await runAgent(userMessage, selectedProvider)
+                const result = await runAgent(userMessage, selectedProvider)
 
                 res.writeHead(200, { 'Content-Type': 'application/json' });
-                res.end(JSON.stringify({ reply }));
+                res.end(JSON.stringify({ result }));
             } catch (err) {
                 console.log(err)
                 res.writeHead(400, { 'Content-Type': 'application/json' });
@@ -68,5 +70,5 @@ const server = http.createServer((req, res) => {
 )
 
 server.listen(PORT, () => {
-    console.log(`Server running on http://localhost:${port}`);
+    console.log(`Server running on http://localhost:${PORT}`);
 });

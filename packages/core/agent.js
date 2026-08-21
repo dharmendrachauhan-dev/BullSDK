@@ -22,7 +22,7 @@ export async function runAgent(userMessage, provider) {
         console.log("Round", JSON.stringify(response))
 
         if(!response.tool_calls){
-            return response.content;
+            return {reply: response.content, provider: provider.name};
         }
 
         messages.push(response);
