@@ -1,6 +1,6 @@
 import http from 'http'
 import "dotenv/config"
-import { runAgent } from '../packages/core/agent.js';
+import { Agent } from '../packages/core/agent.js';
 import { createOpenAICompatibleProvider } from "../packages/providers/openai-compatible.js"
 import { createGeminiProvider } from "../packages/providers/gemini.js"
 
@@ -26,6 +26,8 @@ const geminiProvider = createGeminiProvider({
     apiKey: process.env.GEMINI_API_KEY,
     model:"gemini-3.1-flash-lite",
 })
+
+const providerMap = {openai: openaiProvider, groq: groqProvider, gemini: geminiProvider };
 
 
 const server = http.createServer((req, res) => {

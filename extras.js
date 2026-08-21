@@ -49,3 +49,43 @@ async function callGroqFunc(messages) {
 
         return data.choices[0].message;
 }
+
+
+export async function runAgent(userMessage, provider) {
+    const messages = [
+        {role: "system", content: SYSTEM_PROMPT},
+        {role: "user", content: userMessage}
+    ]
+
+    let maxSteps = 5  // safety
+
+    while(maxSteps > 0){
+        const response = await provider.generate(messages);
+        console.log("Round", JSON.stringify(response))
+
+        if(!response.tool_calls){
+            return {reply: response.content, provider: provider.name};
+        }
+
+        messages.push(response);
+
+        for(const toolCall of response.tool_calls){
+            const {name, arguments: argsString} = toolCall.function
+            const args = JSON.parse(argsString)
+
+        const result = await executeTool(name, args)
+       
+        console.log(result)
+
+            messages.push({
+                role: "tool",
+                tool_call_id: toolCall.id,
+                name,
+                content: String(result),
+            })
+        }
+
+      maxSteps--;  
+    }
+    return "Max steps reached, something went wrong"
+}

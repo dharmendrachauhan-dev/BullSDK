@@ -1,5 +1,4 @@
-import {add, getWeather, getQuote} from "./tools.js"
-import { executeTool } from "./tools.js"
+import { executeTool, tools } from "./tools.js"
 
 const SYSTEM_PROMPT = `You are a helpful, accurate, and reliable AI assistant.
 
@@ -16,41 +15,52 @@ If information is missing or uncertain, say so instead of guessing.`;
 
 
 
-export async function runAgent(userMessage, provider) {
-    const messages = [
-        {role: "system", content: SYSTEM_PROMPT},
-        {role: "user", content: userMessage}
-    ]
 
-    let maxSteps = 5  // safety
-
-    while(maxSteps > 0){
-        const response = await provider.generate(messages);
-        console.log("Round", JSON.stringify(response))
-
-        if(!response.tool_calls){
-            return {reply: response.content, provider: provider.name};
-        }
-
-        messages.push(response);
-
-        for(const toolCall of response.tool_calls){
-            const {name, arguments: argsString} = toolCall.function
-            const args = JSON.parse(argsString)
-
-        const result = await executeTool(name, args)
-       
-        console.log(result)
-
-            messages.push({
-                role: "tool",
-                tool_call_id: toolCall.id,
-                name,
-                content: String(result),
-            })
-        }
-
-      maxSteps--;  
+export class Agent {
+    constructor({provider, systemPrompt = system_prompt, maxSteps = 5}){
+        this.provider = provider;
+        this.systemPrompt = systemPrompt;
+        this.maxSteps = maxSteps;
     }
-    return "Max steps reached, something went wrong"
+
+
+    async run(userMessage) {
+        const messages = [
+            {role: "system", content: this.systemPrompt},
+            {role: "user", content: userMessage}
+        ]
+
+        let stepsLeft = this.maxSteps;
+
+        while(stepsLeft > 0){
+            const response = await this.provider.generate(messages);
+
+            if(!response.tool_calls){
+                return {reply: response.content, provider: this.provider.name}
+            }
+
+            messages.push(response);
+
+            for(const totalCall of response.tool_calls){
+                const {name, arguments: argsString} = toolCall.function;
+                const args = JSON.parse(argsString);
+                const result = await executeTool(name, args)
+
+                messages.push({
+                    role: "tool",
+                    tool_call_id: toolCall.id,
+                    name,
+                    content: String(result),
+                })
+            }
+            stepsLeft--;
+        }
+        return { reply: "Max steps reached, something went wrong", provide: this.provider.name}
+    }
 }
+
+
+
+
+
+
