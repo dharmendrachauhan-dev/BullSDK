@@ -1,6 +1,7 @@
 import { executeTool, tools } from "./tools.js"
+import { GuardrailError } from "./guardrails.js";
 
-const SYSTEM_PROMPT = `You are a helpful, accurate, and reliable AI assistant.
+const DEFAULT_SYSTEM_PROMPT = `You are a helpful, accurate, and reliable AI assistant.
 
 TOOL USAGE RULES (follow strictly):
 - If a tool exists that can answer the user's request, you MUST call that tool instead of answering from your own knowledge.
@@ -17,14 +18,34 @@ If information is missing or uncertain, say so instead of guessing.`;
 
 
 export class Agent {
-    constructor({provider, systemPrompt = system_prompt, maxSteps = 5}){
+    constructor({provider, systemPrompt = DEFAULT_SYSTEM_PROMPT , maxSteps = 5, guardrails = []}){
         this.provider = provider;
         this.systemPrompt = systemPrompt;
         this.maxSteps = maxSteps;
+        this.guardrails = guardrails; // new guardrail instance
+    }
+
+
+    // new helper for checking (input and output)
+
+    async runGuardrails(type, content){
+        const relevant = this.guardrails.filter((g) => g.type === type);
+
+        for(const guardrail of relevant){
+            const passed = await guardrail.validate(content);
+            if(!passed) {
+                throw new GuardrailError(
+                    `${guardrail.constructor.name} failed`,
+                    type   
+                )
+            }
+        }
     }
 
 
     async run(userMessage) {
+        // checking before sending to llm
+        await this.runGuardrails("input", userMessage);
         const messages = [
             {role: "system", content: this.systemPrompt},
             {role: "user", content: userMessage}
@@ -36,12 +57,14 @@ export class Agent {
             const response = await this.provider.generate(messages);
 
             if(!response.tool_calls){
+                // output guardrail
+                await this.runGuardrails("output", response.content)
                 return {reply: response.content, provider: this.provider.name}
             }
 
             messages.push(response);
 
-            for(const totalCall of response.tool_calls){
+            for(const toolCall of response.tool_calls){
                 const {name, arguments: argsString} = toolCall.function;
                 const args = JSON.parse(argsString);
                 const result = await executeTool(name, args)

@@ -3,6 +3,7 @@ import "dotenv/config"
 import { Agent } from '../packages/core/agent.js';
 import { createOpenAICompatibleProvider } from "../packages/providers/openai-compatible.js"
 import { createGeminiProvider } from "../packages/providers/gemini.js"
+import { PIIGuardrail, GuardrailError } from '../packages/core/guardrails.js';
 
 const PORT = 3001;
 
@@ -54,12 +55,25 @@ const server = http.createServer((req, res) => {
                     return;
                 }
 
-                const result = await runAgent(userMessage, selectedProvider)
+                const agent = new Agent(
+                    {
+                        provider: selectedProvider,
+                        guardrails: [new PIIGuardrail()] // guardrail
+                    }
+                );
+                const result = await agent.run(userMessage)
+
 
                 res.writeHead(200, { 'Content-Type': 'application/json' });
                 res.end(JSON.stringify({ result }));
             } catch (err) {
                 console.log(err)
+                // guardrail
+                if (err instanceof GuardrailError) {
+                    res.writeHead(400, { 'Content-Type': 'application/json' });
+                    res.end(JSON.stringify({ error: `Blocked by guardrail: ${err.message}` }));
+                    return;
+                }
                 res.writeHead(400, { 'Content-Type': 'application/json' });
                 res.end(JSON.stringify({ error: err.message }));
             }
