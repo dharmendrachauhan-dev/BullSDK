@@ -118,5 +118,12 @@ export const tools = [
           },
       },
   },
+  {
+      type: 'function',
+      function: {
+          name: 'getQuote',
+          description: 'Give me the motivational quote',
+      },
+  },
 
 ]
