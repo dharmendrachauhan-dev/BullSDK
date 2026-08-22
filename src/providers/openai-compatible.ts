@@ -1,8 +1,20 @@
 import { tools } from "../core/tools.js";
 
+export interface Provider {
+    name: string;
+    generate(messages: any[]): Promise<any>;
+}
 
 
-export function createOpenAICompatibleProvider({name, url, apikey, model}) {
+interface OpenAICompatibleConfig {
+    name: string,
+    url: string,
+    apikey: string | undefined;
+    model: string
+}
+
+
+export function createOpenAICompatibleProvider({name, url, apikey, model}: OpenAICompatibleConfig): Provider {
     return {
         name,
         async generate(messages){
