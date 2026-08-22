@@ -1,23 +1,22 @@
-import { parse } from "dotenv";
-import {registry, z} from "zod"
-import {zodToJsonSchema} from "zod-to-json-schema"
+import { z } from "zod"
+import { zodToJsonSchema } from "zod-to-json-schema"
 
 
-export function add(a, b) {
+export function add(a: number, b: number): number {
     return a + b;
 }
 
-export async function getWeather(cityName) {
+export async function getWeather(cityName: string): Promise<string> {
  try {
-       const resposne = await fetch(
+       const response = await fetch(
          `https://wttr.in/${encodeURIComponent(cityName)}?format=j1`
        );
    
-       if (!res.ok) {
+       if (!response.ok) {
             return `Could not fetch weather for ${cityName}`;
         }
 
-       const data= await res.json();
+       const data= await response.json();
        return data.current_condition[0].temp_C;
  } catch (error) {
     return `Weather service unavailable right now for ${cityName}`
@@ -25,7 +24,7 @@ export async function getWeather(cityName) {
 }
 
 
-export async function getQuote(){
+export async function getQuote(): Promise<string>{
     const res = await fetch("https://zenquotes.io/api/random");
     const data = await res.json();
     return  `"${data[0].q}"- ${data[0].a}`
@@ -48,7 +47,16 @@ const weatherSchema = z.object({
 const getQuoteSchema = z.object({});
 
 // === Tool registry ====
-export const toolRegistry = {
+
+// type
+interface ToolEntry {
+    fn: (...args: any[]) => Promise<any> | any;
+    schema: z.ZodObject<any>;
+    description: string;
+}
+
+
+export const toolRegistry: Record<string, ToolEntry> = {
     add: {
         fn: add,
         schema: addSchema,
@@ -68,7 +76,21 @@ export const toolRegistry = {
 
 // === this function execute tool safely act as helper ====
 
-export async function executeTool(name, rawArgs) {
+
+// Type check
+
+export const tools = Object.entries(toolRegistry).map(([name, tool]) => ({
+    type: "function" as const,
+    function: {
+        name,
+        description: tool.description,
+        parameters: zodToJsonSchema(tool.schema),
+    }
+}))
+
+
+
+export async function executeTool(name: string, rawArgs: unknown): Promise<any> {
     const tool = toolRegistry[name];
 
     if(!tool){
@@ -85,45 +107,3 @@ export async function executeTool(name, rawArgs) {
     return await tool.fn(...orderedArgs)
 }
 
-
-
-
-export const tools = [
-  {
-      type: 'function',
-      function: {
-          name: 'add',
-          description: 'Do numbers ko add kare',
-          parameters: {
-              type: 'object',
-              properties: {
-                  a: { type: 'number' , description: 'First number' },
-                  b: { type: 'number' , description: 'Second number' },
-              },
-              required: ['a', 'b'],
-          },
-      },
-  },
-  {
-      type: 'function',
-      function: {
-          name: 'getWeather',
-          description: 'Give the weather report',
-          parameters: {
-              type: 'object',
-              properties: {
-                  cityName: { type: "string", description: "The name of the city, for example Mumbai or London."}
-              },
-              required: ["cityName"],
-          },
-      },
-  },
-  {
-      type: 'function',
-      function: {
-          name: 'getQuote',
-          description: 'Give me the motivational quote',
-      },
-  },
-
-]
