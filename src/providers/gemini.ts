@@ -1,7 +1,13 @@
 import { tools } from "../core/tools.js"
+import type { Provider } from "./openai-compatible.ts"
+
+interface GeminiConfig {
+    apikey: string | undefined;
+    model: string;
+}
 
 
-export function createGeminiProvider({ apiKey, model }) {
+export function createGeminiProvider({ apikey, model }: GeminiConfig): Provider {
     return {
         name: "gemini",
         async generate(messages){
@@ -13,13 +19,14 @@ export function createGeminiProvider({ apiKey, model }) {
                         }
             ]
 
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent?key=${process.env.GEMINI_API_KEY}`;
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apikey}`;
             
             const response = await fetch(url, {
                     method: "POST",
                     headers: { "Content-Type": "application/json"},
                     body: JSON.stringify(
-                        { systemInstruction,
+                        { 
+                          systemInstruction,
                           contents,
                           tools: geminiTools,
                         })
@@ -38,8 +45,8 @@ export function createGeminiProvider({ apiKey, model }) {
 }
 
 
-function toGeminiFormat(messages){
-    let systemInstruction = null;
+function toGeminiFormat(messages: any[]): {systemInstruction: any; contents: any[]}{
+    let systemInstruction: any = null;
     const contents = [];
 
     for (const msg of messages){
@@ -64,7 +71,7 @@ function toGeminiFormat(messages){
             if(msg.tool_calls){
                 contents.push({
                     role: "model",
-                    parts: msg.tool_calls.map((tc) => ({
+                    parts: msg.tool_calls.map((tc: any) => ({
                         functionCall : {
                             name: tc.function.name,
                             args: JSON.parse(tc.function.arguments)
@@ -101,7 +108,7 @@ function toGeminiFormat(messages){
 }
 
 
-function fromGeminiResponse(data){
+function fromGeminiResponse(data: any): any {
     const candidate = data.candidates[0];
 
     const part = candidate.content.parts[0];
