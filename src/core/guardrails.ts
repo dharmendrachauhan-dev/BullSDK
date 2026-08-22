@@ -1,23 +1,27 @@
+export type GuardrailType = "input" | "output"
 
 
+// === Base Guardrail class 
 export class Guardrail {
-    constructor(type){
+    type: GuardrailType
+
+    constructor(type: GuardrailType){
         this.type = type; // input or output
     }
 
-    async validate(content){
+    async validate(content: string): Promise<boolean>{
         throw new Error("Validate must be implemented by subclass")
     }
 }
 
-
+// === PII Guardrail (input) =====
 
 export class PIIGuardrail extends Guardrail {
     constructor(){
         super("input");
     }
 
-    async validate(content){
+    async validate(content: string): Promise<boolean>{
         const emailRegex = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/;
         const phoneRegex = /\b\d{10}\b/;
 
@@ -29,34 +33,45 @@ export class PIIGuardrail extends Guardrail {
     }
 }
 
+// === Profanity Gaurdrail (input) ======
 
 export class ProfanityGuardrail extends Guardrail{
-    constructor (bannedWords = ["badwords1", "badword2"]){
+
+    bannedWords: string[];
+
+    constructor (bannedWords: string[] = ["badwords1", "badword2"]){
         super("input");
         this.bannedWords = bannedWords;
     }
 
-    async validate(content){
+    async validate(content: string): Promise<boolean>{
         const lower = content.toLowerCase();
-        return !this.bannedWords.some((words)=> lower.includes(word))
+        return !this.bannedWords.some((word)=> lower.includes(word))
     }
 }
 
 
+// ===== Output length Guardrail (output) ==========
 export class MaxLengthGuardrail extends Guardrail {
-    constructor(maxChars = 2000) {
+
+    maxChars: number;
+
+    constructor(maxChars: number = 2000) {
         super("output");
         this.maxChars = maxChars;
     }
 
-    async validate(content){
+    async validate(content: string): Promise<boolean>{
         return content.length <= this.maxChars
     }
 }
 
 
 export class GuardrailError extends Error {
-    constructor(message, guardrailType){
+
+    guardrailType: GuardrailType;
+
+    constructor(message: string, guardrailType: GuardrailType){
         super(message);
         this.name = "GuardrailError";
         this.guardrailType = guardrailType;
