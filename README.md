@@ -139,3 +139,29 @@ Runs the agent loop — sends the message to the provider, executes any tool cal
 Returns `Promise<{ reply: string, provider: string }>`
 
 ## Architecture
+
+src/
+├── core/
+│ ├── agent.ts # Agent class — the tool-calling loop
+│ ├── tools.ts # Tool registry (Zod schemas + execution)
+│ └── guardrails.ts # Guardrail base class + built-ins
+├── providers/
+│ ├── openai-compatible.ts # OpenAI + Groq
+│ └── gemini.ts # Gemini native, with translation layer
+└── index.ts # Public exports
+
+
+Every provider implements the same `Provider` interface (`{ name, generate(messages) }`), so the `Agent` class never needs to know which LLM it's talking to.
+
+## Development
+
+```bash
+git clone https://github.com/dharmendrachauhan-dev/bull-sdk.git
+cd bull-sdk
+npm install
+npm run build
+```
+
+## License
+
+MIT
